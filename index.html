@@ -305,6 +305,22 @@ textarea.inp{resize:none;min-height:46px;line-height:1.5;overflow:hidden}
   .folder h3{font-size:17px}
   .sync .lab{display:none}
 }
+/* tela inicial: o que vamos criar */
+.start-sub{color:var(--muted);margin:10px 0 0}
+.makers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;padding-top:26px}
+.maker{text-align:left;text-decoration:none;color:var(--text);border:1px solid var(--line);background:var(--panel);border-radius:4px 22px 22px 22px;padding:20px 20px 18px;display:flex;flex-direction:column;gap:10px;min-height:250px;transition:border-color .25s,transform .25s}
+.maker:hover{border-color:var(--blue-hi);transform:translateY(-2px)}
+.maker h3{font-size:26px;font-weight:700}
+.maker p{margin:0;color:var(--muted);font-size:14px}
+.maker small{color:var(--muted);font-size:12.5px}
+.mk-go{margin-top:auto;font-weight:700;color:var(--blue-hi)}
+.mk-art{height:64px;display:flex;align-items:flex-end;gap:5px;margin-bottom:4px}
+.mk-doc i{width:44px;background:var(--panel-3);border:1px solid var(--line);border-radius:6px}
+.mk-doc i:nth-child(1){height:100%;background:var(--blue)}.mk-doc i:nth-child(2){height:78%}.mk-doc i:nth-child(3){height:60%}.mk-doc i:nth-child(4){height:42%}
+.mk-led i{flex:1;max-width:46px;border-radius:3px;background-image:linear-gradient(45deg,rgba(0,0,0,.28) 25%,transparent 25% 75%,rgba(0,0,0,.28) 75%),linear-gradient(45deg,rgba(0,0,0,.28) 25%,transparent 25% 75%,rgba(0,0,0,.28) 75%);background-size:12px 12px;background-position:0 0,6px 6px}
+.mk-led i:nth-child(1){height:100%;background-color:#00ff66}.mk-led i:nth-child(2){height:55%;background-color:#ff00dd}.mk-led i:nth-child(3){height:80%;background-color:#ff0077}.mk-led i:nth-child(4){height:55%;background-color:#ff6a00}.mk-led i:nth-child(5){height:100%;background-color:#00ffaa}
+.back-start{background:none;border:0;color:var(--muted);font-weight:600;padding:6px 0;margin-bottom:10px;min-height:36px}
+.back-start:hover{color:var(--text)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -379,7 +395,7 @@ function words(t){t=String(t||"").trim();return t?t.split(/\s+/).length:0}
 
 /* ---------- estado e armazenamento ---------- */
 var S={brands:{},scripts:{},ready:false};
-var view={name:"home",brandId:null,scriptId:null,filter:-1,q:""};
+var view={name:"start",brandId:null,scriptId:null,filter:-1,q:""};
 var remote=null,LS="al-roteiros-v1";
 var draft=null,saveTimer=null;
 
@@ -443,15 +459,27 @@ function go(name,opts){
   if(name!=="script")draft=null;
   render();scrollTo(0,0);
 }
-$("#goHome").onclick=function(){go("home")};
+$("#goHome").onclick=function(){go("start")};
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-go]");if(t&&app.contains(t)){e.preventDefault();go(t.getAttribute("data-go"))}});
 
 var app=$("#app");
 function render(){_render();syncAgent()}
 function _render(){
   if(!S.ready){app.innerHTML='<div class="hello"><p class="eyebrow">Painel de marcas</p></div><div class="folders">'+'<div class="skel"></div>'.repeat(4)+'</div>';return}
+  if(view.name==="start")return renderStart();
   if(view.name==="brand"&&S.brands[view.brandId])return renderBrand();
   if(view.name==="script"&&(draft||S.scripts[view.scriptId]))return renderScript();
   view.name="home";renderHome();
+}
+
+/* ---------- o que vamos criar ---------- */
+function renderStart(){
+  var nb=Object.keys(S.brands).length,ns=Object.keys(S.scripts).length;
+  app.innerHTML='<section class="hello fade"><p class="eyebrow">Arthur Luiz Digital</p><h1 style="margin-top:10px">O que vamos <span>criar</span>?</h1><p class="start-sub">Escolha por onde começar.</p></section>'+
+  '<div class="makers fade">'+
+    '<button class="maker" type="button" data-go="home"><span class="mk-art mk-doc"><i></i><i></i><i></i><i></i></span><h3>Roteiros</h3><p>Pastas por marca, roteiros divididos em cenas, datas de publicação e o Estrategista para ideias.</p><small>'+nb+(nb===1?" marca":" marcas")+' · '+ns+(ns===1?" roteiro":" roteiros")+'</small><span class="mk-go">Abrir roteiros →</span></button>'+
+    '<a class="maker" href="led3d/"><span class="mk-art mk-led"><i></i><i></i><i></i><i></i><i></i></span><h3>LED 3D</h3><p>Monte o palco de LED em 3D: biblioteca de placas, posição, profundidade, giro e um vídeo em loop em cada placa.</p><small>Projetos salvos neste aparelho</small><span class="mk-go">Abrir LED 3D →</span></a>'+
+  '</div>';
 }
 
 /* ---------- início ---------- */
@@ -460,7 +488,7 @@ function renderHome(){
   var prod=all.filter(function(s){return s.status>0&&s.status<5}).length;
   var t=today();
   var next=all.filter(function(s){return s.date&&s.date>=t&&s.status<5&&S.brands[s.brandId]}).sort(function(a,b){return a.date<b.date?-1:1}).slice(0,5);
-  var h='<section class="hello fade"><p class="eyebrow">Painel de marcas</p><h1 style="margin-top:10px">Seus <span>roteiros</span></h1>'+
+  var h='<section class="hello fade"><button class="back-start" type="button" data-go="start">← O que vamos criar</button><p class="eyebrow">Painel de marcas</p><h1 style="margin-top:10px">Seus <span>roteiros</span></h1>'+
     '<div class="stats"><span><b>'+bl.length+'</b>'+(bl.length===1?"marca":"marcas")+'</span><span><b>'+all.length+'</b>'+(all.length===1?"roteiro":"roteiros")+'</span><span><b>'+prod+'</b>em produção</span></div></section>';
   if(!bl.length){
     h+='<div class="empty fade"><div class="logo"></div><h3>Crie a primeira pasta</h3><p>Cada marca que você atende ganha uma pasta. Dentro dela ficam todos os roteiros dos projetos.</p><button class="btn" type="button" data-act="newBrand">'+IC.plus+'Nova marca</button></div>'+radarSection();
